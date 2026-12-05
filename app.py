@@ -1,112 +1,527 @@
 
+
 import streamlit as st
 import pandas as pd
 import joblib
 import os
 
+# ---------------- PAGE CONFIG ----------------
 st.set_page_config(
     page_title="AI Social Bot Detection",
     page_icon="🤖",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-model = joblib.load(os.path.join(BASE_DIR, "random_forest_model_compressed.pkl"))
-scaler = joblib.load(os.path.join(BASE_DIR, "scaler.pkl"))
+# ---------------- CUSTOM LIGHT THEME ----------------
+st.markdown("""
+<style>
+.stApp {
+    background-color: #F5F8FC;
+    color: #172B4D;
+}
 
-st.title("AI-Based Social Media Bot Detection")
-st.write("Machine Learning Based Bot and Human Account Classification")
+[data-testid="stSidebar"] {
+    background-color: #FFFFFF;
+    border-right: 1px solid #E5EAF2;
+}
 
-st.divider()
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
 
-st.subheader("Enter Social Media Account Details")
+h1, h2, h3 {
+    color: #17365D !important;
+    font-weight: 700 !important;
+}
 
-col1, col2 = st.columns(2)
+p, label {
+    color: #52647A;
+}
 
-with col1:
-    default_profile = st.selectbox("Default Profile", [0, 1])
-    default_profile_image = st.selectbox("Default Profile Image", [0, 1])
-    favourites_count = st.number_input("Favourites Count", min_value=0)
-    followers_count = st.number_input("Followers Count", min_value=0)
-    friends_count = st.number_input("Friends Count", min_value=0)
+div[data-testid="stMetric"] {
+    background: white;
+    border: 1px solid #E4EAF2;
+    padding: 18px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(20, 50, 90, 0.04);
+}
 
-with col2:
-    geo_enabled = st.selectbox("Geo Enabled", [0, 1])
-    statuses_count = st.number_input("Statuses Count", min_value=0)
-    verified = st.selectbox("Verified", [0, 1])
-    average_tweets_per_day = st.number_input(
-        "Average Tweets Per Day", min_value=0.0
+.stButton > button {
+    background-color: #1769AA;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 0.6rem 1.4rem;
+    font-weight: 600;
+}
+
+.stButton > button:hover {
+    background-color: #0F4F86;
+    color: white;
+    border: none;
+}
+
+[data-testid="stForm"] {
+    background-color: white;
+    padding: 22px;
+    border: 1px solid #E4EAF2;
+    border-radius: 12px;
+}
+
+hr {
+    border-color: #E5EAF2;
+}
+</style>
+""", unsafe_allow_html=True)
+
+
+# ---------------- LOAD MODEL ----------------
+@st.cache_resource
+def load_model():
+    model_path = os.path.join(
+        BASE_DIR, "random_forest_model_compressed.pkl"
     )
-    account_age_days = st.number_input(
-        "Account Age (Days)", min_value=1
+    scaler_path = os.path.join(BASE_DIR, "scaler.pkl")
+
+    model = joblib.load(model_path)
+    scaler = joblib.load(scaler_path)
+
+    return model, scaler
+
+
+try:
+    model, scaler = load_model()
+except Exception as e:
+    st.error("Model files could not be loaded.")
+    st.info(
+        "Please keep random_forest_model_compressed.pkl "
+        "and scaler.pkl in the same folder as app.py."
     )
+    st.stop()
 
-if st.button("Detect Account", type="primary"):
 
-    input_data = pd.DataFrame([{
-        "default_profile": default_profile,
-        "default_profile_image": default_profile_image,
-        "favourites_count": favourites_count,
-        "followers_count": followers_count,
-        "friends_count": friends_count,
-        "geo_enabled": geo_enabled,
-        "statuses_count": statuses_count,
-        "verified": verified,
-        "average_tweets_per_day": average_tweets_per_day,
-        "account_age_days": account_age_days
-    }])
+# ---------------- FEATURE NAMES ----------------
+feature_names = [
+    "default_profile",
+    "default_profile_image",
+    "favourites_count",
+    "followers_count",
+    "friends_count",
+    "geo_enabled",
+    "statuses_count",
+    "verified",
+    "average_tweets_per_day",
+    "account_age_days"
+]
 
-    input_scaled = scaler.transform(input_data)
-    prediction = model.predict(input_scaled)[0]
-    probability = model.predict_proba(input_scaled)[0]
+
+# ---------------- SIDEBAR ----------------
+with st.sidebar:
+    st.markdown("## 🤖 BotDetect AI")
+    st.caption("Social Media Intelligence Platform")
+    st.divider()
+
+    page = st.radio(
+        "NAVIGATION",
+        [
+            "Overview",
+            "Account Detection",
+            "Model Analytics",
+            "Dataset Insights",
+            "Explainable AI",
+            "About Project"
+        ]
+    )
 
     st.divider()
-    st.subheader("Detection Result")
+    st.caption("Machine Learning Project")
+    st.caption("Random Forest Classifier")
+    st.caption("Academic Demonstration")
 
-    if prediction == 1:
-        st.error("BOT ACCOUNT DETECTED")
-    else:
-        st.success("GENUINE HUMAN ACCOUNT")
 
-    st.write("Bot Probability:", f"{probability[1]*100:.2f}%")
-    st.write("Human Probability:", f"{probability[0]*100:.2f}%")
-
+# ---------------- HEADER ----------------
+st.markdown(
+    "<h1>AI-Based Social Media Bot Detection</h1>",
+    unsafe_allow_html=True
+)
+st.caption(
+    "Intelligent account classification using Machine Learning "
+    "and Explainable AI"
+)
 st.divider()
 
-st.header("Explainable AI (XAI)")
-st.write(
-    "This section explains which account features are important "
-    "for the Random Forest model."
-)
 
-importance = pd.DataFrame({
-    "Feature": model.feature_names_in_ if hasattr(model, "feature_names_in_")
-               else [
-                   "default_profile", "default_profile_image",
-                   "favourites_count", "followers_count", "friends_count",
-                   "geo_enabled", "statuses_count", "verified",
-                   "average_tweets_per_day", "account_age_days"
-               ],
-    "Importance": model.feature_importances_
-}).sort_values("Importance", ascending=False)
+# ==================================================
+# PAGE 1: OVERVIEW
+# ==================================================
+if page == "Overview":
 
-st.subheader("Feature Importance")
-st.bar_chart(importance.set_index("Feature"))
+    st.subheader("Project Overview")
+    st.write(
+        "An intelligent machine learning system designed to "
+        "classify social media accounts as Bot or Human "
+        "using account-related features."
+    )
 
-st.subheader("SHAP Summary Plot")
+    c1, c2, c3, c4 = st.columns(4)
 
-shap_image = os.path.join(BASE_DIR, "shap_summary.png")
+    c1.metric("Dataset Records", "37,438")
+    c2.metric("Model Accuracy", "87.87%")
+    c3.metric("Input Features", "10")
+    c4.metric("Selected Model", "Random Forest")
 
-if os.path.exists(shap_image):
-    st.image(shap_image, caption="SHAP Explanation - Bot Detection",
-             use_container_width=True)
-else:
-    st.warning("SHAP graph not found in graphs folder.")
+    st.divider()
 
+    left, right = st.columns(2)
+
+    with left:
+        st.markdown("### 🎯 Project Objectives")
+        st.write("- Detect potentially automated accounts")
+        st.write("- Classify accounts as Bot or Human")
+        st.write("- Compare machine learning algorithms")
+        st.write("- Understand important prediction features")
+
+    with right:
+        st.markdown("### ⚙️ Technology Stack")
+        st.write("- Python")
+        st.write("- Pandas and NumPy")
+        st.write("- Scikit-learn")
+        st.write("- Streamlit")
+        st.write("- SHAP Explainable AI")
+
+    st.divider()
+    st.info(
+        "Use the Account Detection section to test an account "
+        "using its profile information."
+    )
+
+
+# ==================================================
+# PAGE 2: ACCOUNT DETECTION
+# ==================================================
+elif page == "Account Detection":
+
+    st.subheader("🔍 Social Media Account Detection")
+    st.write(
+        "Enter the account details below to generate a "
+        "machine learning prediction."
+    )
+
+    with st.form("detection_form"):
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.markdown("#### Profile Information")
+
+            default_profile = st.selectbox(
+                "Default Profile", [0, 1]
+            )
+            default_profile_image = st.selectbox(
+                "Default Profile Image", [0, 1]
+            )
+            verified = st.selectbox(
+                "Verified", [0, 1]
+            )
+            geo_enabled = st.selectbox(
+                "Geo Enabled", [0, 1]
+            )
+            account_age_days = st.number_input(
+                "Account Age (Days)", min_value=1, value=1000
+            )
+
+        with col2:
+            st.markdown("#### Account Activity")
+
+            favourites_count = st.number_input(
+                "Favourites Count", min_value=0, value=100
+            )
+            followers_count = st.number_input(
+                "Followers Count", min_value=0, value=500
+            )
+            friends_count = st.number_input(
+                "Friends Count", min_value=0, value=300
+            )
+            statuses_count = st.number_input(
+                "Statuses Count", min_value=0, value=2000
+            )
+            average_tweets_per_day = st.number_input(
+                "Average Tweets Per Day",
+                min_value=0.0,
+                value=5.0
+            )
+
+        submitted = st.form_submit_button(
+            "🔍 Detect Account",
+            use_container_width=True
+        )
+
+    if submitted:
+
+        input_data = pd.DataFrame([{
+            "default_profile": default_profile,
+            "default_profile_image": default_profile_image,
+            "favourites_count": favourites_count,
+            "followers_count": followers_count,
+            "friends_count": friends_count,
+            "geo_enabled": geo_enabled,
+            "statuses_count": statuses_count,
+            "verified": verified,
+            "average_tweets_per_day": average_tweets_per_day,
+            "account_age_days": account_age_days
+        }])
+
+        input_scaled = scaler.transform(input_data)
+
+        prediction = model.predict(input_scaled)[0]
+        probability = model.predict_proba(input_scaled)[0]
+
+        bot_probability = probability[1] * 100
+        human_probability = probability[0] * 100
+
+        st.divider()
+        st.subheader("Detection Results")
+
+        if prediction == 1:
+            st.error("🤖 BOT ACCOUNT DETECTED")
+        else:
+            st.success("👤 GENUINE HUMAN ACCOUNT")
+
+        r1, r2 = st.columns(2)
+
+        r1.metric(
+            "Bot Probability",
+            f"{bot_probability:.2f}%"
+        )
+        r2.metric(
+            "Human Probability",
+            f"{human_probability:.2f}%"
+        )
+
+        st.markdown("#### Prediction Probability")
+
+        st.write("Bot")
+        st.progress(int(round(bot_probability)))
+
+        st.write("Human")
+        st.progress(int(round(human_probability)))
+
+        st.caption(
+            "Probabilities are model estimates and do not "
+            "prove the authenticity of an account."
+        )
+
+
+# ==================================================
+# PAGE 3: MODEL ANALYTICS
+# ==================================================
+elif page == "Model Analytics":
+
+    st.subheader("📊 Model Performance Analytics")
+
+    st.write(
+        "Comparison of the machine learning algorithms "
+        "evaluated during the project."
+    )
+
+    performance = pd.DataFrame({
+        "Model": [
+            "Logistic Regression",
+            "Decision Tree",
+            "Random Forest"
+        ],
+        "Accuracy": [
+            75.55,
+            82.33,
+            87.87
+        ]
+    })
+
+    st.dataframe(
+        performance,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.bar_chart(
+        performance.set_index("Model")
+    )
+
+    st.divider()
+
+    st.markdown("### Confusion Matrix")
+
+    confusion_path = os.path.join(
+        BASE_DIR, "confusion_matrix.png"
+    )
+
+    if os.path.exists(confusion_path):
+        st.image(
+            confusion_path,
+            caption="Random Forest Confusion Matrix",
+            use_container_width=True
+        )
+    else:
+        st.warning("Confusion matrix image not found.")
+
+
+# ==================================================
+# PAGE 4: DATASET INSIGHTS
+# ==================================================
+elif page == "Dataset Insights":
+
+    st.subheader("📁 Dataset Insights")
+
+    st.metric("Total Dataset Records", "37,438")
+    st.metric("Total Input Features", "10")
+
+    st.markdown("### Account Distribution")
+
+    distribution_path = os.path.join(
+        BASE_DIR, "account_distribution.png"
+    )
+
+    if os.path.exists(distribution_path):
+        st.image(
+            distribution_path,
+            caption="Human and Bot Account Distribution",
+            use_container_width=True
+        )
+    else:
+        st.warning("Account distribution graph not found.")
+
+    st.markdown("### Dataset Features")
+
+    feature_table = pd.DataFrame({
+        "Feature": feature_names,
+        "Description": [
+            "Default profile setting",
+            "Default profile image setting",
+            "Number of favourites",
+            "Number of followers",
+            "Number of friends",
+            "Geographic location enabled",
+            "Number of statuses",
+            "Verified account status",
+            "Average tweets per day",
+            "Account age in days"
+        ]
+    })
+
+    st.dataframe(
+        feature_table,
+        use_container_width=True,
+        hide_index=True
+    )
+
+
+# ==================================================
+# PAGE 5: EXPLAINABLE AI
+# ==================================================
+elif page == "Explainable AI":
+
+    st.subheader("🧠 Explainable Artificial Intelligence")
+
+    st.write(
+        "Explainable AI helps understand which input features "
+        "contribute to the machine learning model's decisions."
+    )
+
+    importance = pd.DataFrame({
+        "Feature": (
+            model.feature_names_in_
+            if hasattr(model, "feature_names_in_")
+            else feature_names
+        ),
+        "Importance": model.feature_importances_
+    }).sort_values(
+        "Importance", ascending=False
+    )
+
+    st.markdown("### Feature Importance")
+
+    st.bar_chart(
+        importance.set_index("Feature")
+    )
+
+    st.markdown("### SHAP Summary Plot")
+
+    shap_image = os.path.join(
+        BASE_DIR, "shap_summary.png"
+    )
+
+    if os.path.exists(shap_image):
+        st.image(
+            shap_image,
+            caption="SHAP Summary - Model Explanation",
+            use_container_width=True
+        )
+    else:
+        st.warning("SHAP summary graph not found.")
+
+    st.caption(
+        "The SHAP summary is a precomputed model-level "
+        "explanation, not a live explanation for each prediction."
+    )
+
+
+# ==================================================
+# PAGE 6: ABOUT PROJECT
+# ==================================================
+elif page == "About Project":
+
+    st.subheader("About the Project")
+
+    st.write(
+        "AI-Based Social Media Bot Detection is a machine "
+        "learning project that classifies social media "
+        "accounts into Bot and Human categories."
+    )
+
+    st.markdown("### Project Information")
+
+    st.write("**Project Domain:** Artificial Intelligence and Machine Learning")
+    st.write("**Best Algorithm:** Random Forest Classifier")
+    st.write("**Model Accuracy:** 87.87%")
+    st.write("**Dataset Size:** 37,438 records")
+    st.write("**Input Features:** 10")
+    st.write("**Interface:** Streamlit")
+
+    st.markdown("### Limitations")
+
+    st.write(
+        "- Predictions depend on the quality of input data."
+    )
+    st.write(
+        "- Model predictions are estimates, not definitive proof."
+    )
+    st.write(
+        "- Dataset patterns may not represent every social media platform."
+    )
+
+    st.markdown("### Future Scope")
+
+    st.write(
+        "- Integration with live social media data."
+    )
+    st.write(
+        "- Evaluation on larger and more diverse datasets."
+    )
+    st.write(
+        "- More advanced explainability methods."
+    )
+
+
+# ---------------- FOOTER ----------------
 st.divider()
 
 st.caption(
-    "Academic project demonstration. Predictions are estimates, "
-    "not definitive proof of account authenticity."
+    "AI-Based Social Media Bot Detection | "
+    "Academic Project Demonstration | "
+    "Predictions are estimates, not definitive proof of account authenticity."
 )
+
