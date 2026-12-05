@@ -372,52 +372,109 @@ elif page == "Model Analytics":
 # ==================================================
 # PAGE 4: DATASET INSIGHTS
 # ==================================================
+
 elif page == "Dataset Insights":
 
-    st.subheader("📁 Dataset Insights")
-
-    st.metric("Total Dataset Records", "37,438")
-    st.metric("Total Input Features", "10")
-
-    st.markdown("### Account Distribution")
-
-    distribution_path = os.path.join(
-        BASE_DIR, "account_distribution.png"
+    st.subheader("📁 Dataset Intelligence")
+    st.write(
+        "Explore account statistics and distribution "
+        "from the actual cleaned dataset."
     )
 
-    if os.path.exists(distribution_path):
-        st.image(
-            distribution_path,
-            caption="Human and Bot Account Distribution",
-            use_container_width=True
+    dataset_path = os.path.join(
+        BASE_DIR, "cleaned_bot_dataset.csv"
+    )
+
+    if os.path.exists(dataset_path):
+
+        df = pd.read_csv(dataset_path)
+
+        total_records = len(df)
+        bot_count = (df["account_type"].str.lower() == "bot").sum()
+        human_count = (df["account_type"].str.lower() == "human").sum()
+
+        bot_percent = (
+            bot_count / total_records * 100
+            if total_records else 0
         )
+
+        human_percent = (
+            human_count / total_records * 100
+            if total_records else 0
+        )
+
+        st.markdown("### Dataset Overview")
+
+        c1, c2, c3 = st.columns(3)
+
+        c1.metric("Total Records", f"{total_records:,}")
+        c2.metric("Bot Accounts", f"{bot_count:,}")
+        c3.metric("Human Accounts", f"{human_count:,}")
+
+        st.divider()
+
+        st.markdown("### Account Distribution")
+
+        c1, c2 = st.columns(2)
+
+        c1.metric("Bot Percentage", f"{bot_percent:.2f}%")
+        c2.metric("Human Percentage", f"{human_percent:.2f}%")
+
+        distribution = pd.DataFrame({
+            "Account Type": ["Bot", "Human"],
+            "Count": [bot_count, human_count]
+        })
+
+        st.bar_chart(
+            distribution.set_index("Account Type")
+        )
+
+        st.divider()
+
+        st.markdown("### Account Statistics")
+
+        stats = pd.DataFrame({
+            "Metric": [
+                "Average Followers",
+                "Average Friends",
+                "Average Favourites",
+                "Average Account Age (Days)",
+                "Average Tweets Per Day"
+            ],
+            "Value": [
+                round(df["followers_count"].mean(), 2),
+                round(df["friends_count"].mean(), 2),
+                round(df["favourites_count"].mean(), 2),
+                round(df["account_age_days"].mean(), 2),
+                round(df["average_tweets_per_day"].mean(), 2)
+            ]
+        })
+
+        st.dataframe(
+            stats,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.divider()
+
+        st.markdown("### Dataset Preview")
+
+        st.dataframe(
+            df.head(10),
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.caption(
+            f"Showing 10 sample records out of {total_records:,} total records."
+        )
+
     else:
-        st.warning("Account distribution graph not found.")
-
-    st.markdown("### Dataset Features")
-
-    feature_table = pd.DataFrame({
-        "Feature": feature_names,
-        "Description": [
-            "Default profile setting",
-            "Default profile image setting",
-            "Number of favourites",
-            "Number of followers",
-            "Number of friends",
-            "Geographic location enabled",
-            "Number of statuses",
-            "Verified account status",
-            "Average tweets per day",
-            "Account age in days"
-        ]
-    })
-
-    st.dataframe(
-        feature_table,
-        use_container_width=True,
-        hide_index=True
-    )
-
+        st.error(
+            "cleaned_bot_dataset.csv not found. "
+            "Please keep it in the same folder as app.py."
+        )
 
 # ==================================================
 # PAGE 5: EXPLAINABLE AI
