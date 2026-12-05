@@ -96,7 +96,7 @@ st.bar_chart(importance.set_index("Feature"))
 
 st.subheader("SHAP Summary Plot")
 
-shap_image = os.path.join(BASE_DIR, "graphs", "shap_summary.png")
+shap_image = os.path.join(BASE_DIR, "shap_summary.png")
 
 if os.path.exists(shap_image):
     st.image(shap_image, caption="SHAP Explanation - Bot Detection",
