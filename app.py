@@ -96,6 +96,7 @@ try:
     model, scaler = load_model()
     
 except Exception as e:
+    st.exception(e)
     st.error("Model files could not be loaded.")
     st.info(
         "Please keep random_forest_model_compressed.pkl "
