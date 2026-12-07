@@ -479,31 +479,75 @@ elif page == "Dataset Insights":
 # ==================================================
 # PAGE 5: EXPLAINABLE AI
 # ==================================================
+
 elif page == "Explainable AI":
 
     st.subheader("🧠 Explainable Artificial Intelligence")
 
     st.write(
-        "Explainable AI helps understand which input features "
-        "contribute to the machine learning model's decisions."
+        "Understand which account characteristics have "
+        "the greatest influence on the Random Forest model."
+    )
+
+    feature_names_used = (
+        model.feature_names_in_
+        if hasattr(model, "feature_names_in_")
+        else feature_names
     )
 
     importance = pd.DataFrame({
-        "Feature": (
-            model.feature_names_in_
-            if hasattr(model, "feature_names_in_")
-            else feature_names
-        ),
+        "Feature": feature_names_used,
         "Importance": model.feature_importances_
     }).sort_values(
         "Importance", ascending=False
     )
 
-    st.markdown("### Feature Importance")
+    total_importance = importance["Importance"].sum()
+
+    if total_importance > 0:
+        importance["Importance (%)"] = (
+            importance["Importance"] / total_importance
+        ) * 100
+    else:
+        importance["Importance (%)"] = 0
+
+    st.markdown("### Most Influential Feature")
+
+    top_feature = importance.iloc[0]
+
+    c1, c2 = st.columns(2)
+
+    c1.metric(
+        "Top Feature",
+        top_feature["Feature"]
+    )
+
+    c2.metric(
+        "Importance Score",
+        f"{top_feature['Importance (%)']:.2f}%"
+    )
+
+    st.divider()
+
+    st.markdown("### Top 5 Important Features")
+
+    top_5 = importance.head(5)
 
     st.bar_chart(
-        importance.set_index("Feature")
+        top_5.set_index("Feature")["Importance (%)"]
     )
+
+    st.markdown("### Complete Feature Importance")
+
+    st.dataframe(
+        importance[
+            ["Feature", "Importance", "Importance (%)"]
+        ].round(4),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.divider()
 
     st.markdown("### SHAP Summary Plot")
 
@@ -514,15 +558,18 @@ elif page == "Explainable AI":
     if os.path.exists(shap_image):
         st.image(
             shap_image,
-            caption="SHAP Summary - Model Explanation",
+            caption="SHAP Summary - Global Model Explanation",
             use_container_width=True
         )
     else:
         st.warning("SHAP summary graph not found.")
 
-    st.caption(
-        "The SHAP summary is a precomputed model-level "
-        "explanation, not a live explanation for each prediction."
+    st.info(
+        "Feature importance shows the relative contribution "
+        "of features across the model. SHAP provides additional "
+        "insight into how features influence model predictions. "
+        "These are global explanations, not live explanations "
+        "for an individual prediction."
     )
 
 
