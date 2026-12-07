@@ -95,8 +95,6 @@ def load_model():
 try:
     model, scaler = load_model()
     
-    st.write("Bot probability index:", list(model.classes_).index(1))
-    st.write("Human probability index:", list(model.classes_).index(0))
 except Exception as e:
     st.error("Model files could not be loaded.")
     st.info(
