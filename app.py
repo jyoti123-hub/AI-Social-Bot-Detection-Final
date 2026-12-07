@@ -92,9 +92,9 @@ def load_model():
 
     return model, scaler
 
-
 try:
     model, scaler = load_model()
+    st.write("Model Classes:", model.classes_)
 except Exception as e:
     st.error("Model files could not be loaded.")
     st.info(
